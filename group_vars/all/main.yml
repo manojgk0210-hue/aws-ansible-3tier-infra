@@ -1,11 +1,11 @@
 ---
 timezone: UTC
-
-app_repo: "https://github.com/yourorg/yourapp.git"
+app_repo: "https://github.com/manojgk0210-hue/hello-app.git"
 app_version: "main"
 app_dir: /opt/app
 app_user: appuser
 app_port: 8080
-
-# Overridden per-environment via inventories or -e flags
 environment_name: dev
+ansible_user: ubuntu
+ansible_ssh_private_key_file: ~/.ssh/manoj.pem
+ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
