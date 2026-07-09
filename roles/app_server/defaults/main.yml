@@ -1,0 +1,6 @@
+---
+app_dir: /opt/app
+app_user: appuser
+app_repo: ""
+app_version: main
+app_env_vars: {}

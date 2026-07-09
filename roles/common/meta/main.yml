@@ -1,0 +1,13 @@
+---
+galaxy_info:
+  role_name: common
+  author: yourname
+  description: Baseline configuration applied to every host (packages, users, SSH hardening)
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Ubuntu
+      versions: [jammy, noble]
+    - name: EL
+      versions: [8, 9]
+dependencies: []

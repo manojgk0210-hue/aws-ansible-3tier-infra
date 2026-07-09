@@ -1,0 +1,46 @@
+name: Ansible CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ansible + lint tooling
+        run: |
+          pip install ansible ansible-lint boto3 botocore
+          ansible-galaxy collection install -r requirements.yml
+
+      - name: Run ansible-lint
+        run: ansible-lint playbooks/ roles/
+
+  molecule:
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Molecule + Docker driver
+        run: |
+          pip install ansible molecule molecule-plugins[docker] ansible-lint
+          ansible-galaxy collection install -r requirements.yml
+
+      - name: Run Molecule tests for nginx_lb role
+        working-directory: roles/nginx_lb
+        run: molecule test

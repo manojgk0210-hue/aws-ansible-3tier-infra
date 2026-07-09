@@ -1,0 +1,61 @@
+---
+# Rolling, zero-downtime deployment: one app server at a time is drained from
+# the LB, updated, health-checked, then re-added before moving to the next.
+- name: Rolling deployment of application
+  hosts: appservers
+  become: yes
+  serial: 1
+  max_fail_percentage: 0
+
+  vars:
+    lb_host: "{{ groups['webservers'][0] }}"
+
+  pre_tasks:
+    - name: Drain this host from the load balancer
+      ansible.builtin.command: >
+        /usr/local/bin/lb_toggle.sh {{ hostvars[inventory_hostname]['ansible_host'] }} disable
+      delegate_to: "{{ lb_host }}"
+
+    - name: Pause briefly to let in-flight requests finish
+      ansible.builtin.pause:
+        seconds: 5
+
+  tasks:
+    - name: Pull latest application release
+      ansible.builtin.git:
+        repo: "{{ app_repo }}"
+        dest: "{{ app_dir }}"
+        version: "{{ app_version }}"
+        force: yes
+      become_user: "{{ app_user }}"
+      notify: restart app
+
+    - name: Install/update dependencies
+      community.general.npm:
+        path: "{{ app_dir }}"
+        production: yes
+      become_user: "{{ app_user }}"
+
+    - name: Flush handlers now so restart happens before health check
+      meta: flush_handlers
+
+  post_tasks:
+    - name: Wait for app to report healthy
+      ansible.builtin.uri:
+        url: "http://localhost:{{ app_port }}/health"
+        status_code: 200
+      register: health_check
+      retries: 6
+      delay: 5
+      until: health_check.status == 200
+
+    - name: Re-add this host to the load balancer
+      ansible.builtin.command: >
+        /usr/local/bin/lb_toggle.sh {{ hostvars[inventory_hostname]['ansible_host'] }} enable
+      delegate_to: "{{ lb_host }}"
+
+  handlers:
+    - name: restart app
+      ansible.builtin.systemd:
+        name: myapp
+        state: restarted

@@ -1,0 +1,22 @@
+---
+plugin: amazon.aws.aws_ec2
+regions:
+  - us-east-1
+filters:
+  tag:Environment: staging
+  instance-state-name: running
+keyed_groups:
+  # creates groups like role_web, role_app, role_db
+  - key: tags.Role
+    prefix: role
+  - key: tags.Environment
+    prefix: env
+hostnames:
+  - tag:Name
+  - private-ip-address
+compose:
+  ansible_host: private_ip_address
+groups:
+  webservers: "'web' in (tags.Role | default(''))"
+  appservers: "'app' in (tags.Role | default(''))"
+  dbservers: "'db' in (tags.Role | default(''))"

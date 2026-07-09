@@ -1,0 +1,12 @@
+---
+# Rename this file to vault.yml and encrypt it, don't commit real secrets:
+#   cp vault.yml.example vault.yml
+#   ansible-vault encrypt vault.yml
+#
+# Example variables this project expects to be defined inside the vault:
+
+vault_db_password: "CHANGE_ME"
+vault_db_admin_password: "CHANGE_ME"
+vault_s3_backup_bucket: "my-db-backups-bucket"
+vault_aws_access_key: "CHANGE_ME"
+vault_aws_secret_key: "CHANGE_ME"

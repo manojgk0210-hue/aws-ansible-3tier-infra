@@ -1,0 +1,26 @@
+---
+# Full stack configuration - run this to bring an environment to desired state.
+- name: Apply baseline configuration to all servers
+  hosts: all
+  become: yes
+  roles:
+    - common
+    - monitoring
+
+- name: Configure load balancers
+  hosts: webservers
+  become: yes
+  roles:
+    - nginx_lb
+
+- name: Configure application servers
+  hosts: appservers
+  become: yes
+  roles:
+    - app_server
+
+- name: Configure database servers
+  hosts: dbservers
+  become: yes
+  roles:
+    - postgres_db

@@ -1,0 +1,18 @@
+---
+- name: Converge
+  hosts: all
+  become: yes
+  vars:
+    groups:
+      appservers: []
+  tasks:
+    - name: Ensure sites-available/sites-enabled exist (Ubuntu default)
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+      loop:
+        - /etc/nginx/sites-available
+        - /etc/nginx/sites-enabled
+
+  roles:
+    - role: nginx_lb

@@ -1,0 +1,47 @@
+---
+# Dumps the app database and uploads it to S3. Intended to be triggered
+# on a schedule (cron/systemd timer) or manually before risky operations.
+- name: Backup PostgreSQL database to S3
+  hosts: dbservers
+  become: yes
+
+  vars:
+    backup_timestamp: "{{ ansible_date_time.iso8601_basic_short }}"
+    backup_file: "{{ backup_dir }}/{{ postgres_db_name }}-{{ backup_timestamp }}.sql.gz"
+
+  tasks:
+    - name: Ensure backup directory exists
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        owner: postgres
+        mode: "0750"
+
+    - name: Dump database and compress
+      ansible.builtin.shell: >
+        pg_dump -U {{ postgres_db_user }} {{ postgres_db_name }} | gzip > {{ backup_file }}
+      become_user: postgres
+      environment:
+        PGPASSWORD: "{{ vault_db_password }}"
+
+    - name: Upload backup to S3
+      amazon.aws.s3_object:
+        bucket: "{{ vault_s3_backup_bucket }}"
+        object: "postgres-backups/{{ inventory_hostname }}/{{ postgres_db_name }}-{{ backup_timestamp }}.sql.gz"
+        src: "{{ backup_file }}"
+        mode: put
+        aws_access_key: "{{ vault_aws_access_key }}"
+        aws_secret_key: "{{ vault_aws_secret_key }}"
+
+    - name: Remove local backups older than 7 days
+      ansible.builtin.find:
+        paths: "{{ backup_dir }}"
+        age: 7d
+        patterns: "*.sql.gz"
+      register: old_backups
+
+    - name: Delete old local backup files
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ old_backups.files }}"

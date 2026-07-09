@@ -1,0 +1,57 @@
+---
+- name: Install nginx
+  package:
+    name: nginx
+    state: present
+
+- name: Deploy nginx.conf
+  template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload nginx
+
+- name: Deploy upstream/app site config
+  template:
+    src: app.conf.j2
+    dest: /etc/nginx/sites-available/app.conf
+    mode: "0644"
+  notify: reload nginx
+
+- name: Enable app site
+  file:
+    src: /etc/nginx/sites-available/app.conf
+    dest: /etc/nginx/sites-enabled/app.conf
+    state: link
+  notify: reload nginx
+
+- name: Remove default nginx site
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: reload nginx
+
+- name: Allow HTTP/HTTPS through firewall
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop:
+    - '80'
+    - '443'
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Ensure nginx is running and enabled
+  service:
+    name: nginx
+    state: started
+    enabled: yes
+
+# --- Used by the rolling-deploy playbook to drain/re-add this host ---
+- name: Create LB drain helper script
+  template:
+    src: lb_toggle.sh.j2
+    dest: /usr/local/bin/lb_toggle.sh
+    mode: "0755"

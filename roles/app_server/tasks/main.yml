@@ -1,0 +1,67 @@
+---
+- name: Install Node.js (example runtime - adjust for your stack)
+  block:
+    - name: Add NodeSource repo key
+      ansible.builtin.get_url:
+        url: https://deb.nodesource.com/setup_20.x
+        dest: /tmp/nodesource_setup.sh
+        mode: "0755"
+
+    - name: Run NodeSource setup script
+      command: /tmp/nodesource_setup.sh
+      args:
+        creates: /etc/apt/sources.list.d/nodesource.list
+
+    - name: Install nodejs
+      package:
+        name: nodejs
+        state: present
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Ensure app directory exists
+  file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0755"
+
+- name: Clone/update app repository
+  git:
+    repo: "{{ app_repo }}"
+    dest: "{{ app_dir }}"
+    version: "{{ app_version }}"
+    force: yes
+  become_user: "{{ app_user }}"
+  notify: restart app
+
+- name: Install app dependencies
+  npm:
+    path: "{{ app_dir }}"
+    production: yes
+  become_user: "{{ app_user }}"
+
+- name: Deploy environment file
+  template:
+    src: app.env.j2
+    dest: "{{ app_dir }}/.env"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0600"
+  notify: restart app
+
+- name: Deploy systemd unit for the app
+  template:
+    src: app.service.j2
+    dest: /etc/systemd/system/myapp.service
+    mode: "0644"
+  notify:
+    - reload systemd
+    - restart app
+
+- name: Ensure app service is enabled and running
+  systemd:
+    name: myapp
+    enabled: yes
+    state: started
+    daemon_reload: yes

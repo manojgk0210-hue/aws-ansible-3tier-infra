@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Usage: lb_toggle.sh <backend_ip> <enable|disable>
+# Comments/uncomments a backend line in the upstream block and reloads nginx.
+set -euo pipefail
+
+BACKEND_IP="$1"
+ACTION="$2"
+CONF="/etc/nginx/sites-available/app.conf"
+
+if [ "$ACTION" = "disable" ]; then
+  sed -i "s/^\(\s*server ${BACKEND_IP}:.*\)/#\1/" "$CONF"
+elif [ "$ACTION" = "enable" ]; then
+  sed -i "s/^#\(\s*server ${BACKEND_IP}:.*\)/\1/" "$CONF"
+else
+  echo "Unknown action: $ACTION (expected enable|disable)"
+  exit 1
+fi
+
+nginx -t && systemctl reload nginx

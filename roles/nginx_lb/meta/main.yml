@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  role_name: nginx_lb
+  author: yourname
+  description: Role for nginx_lb tier of the infrastructure
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Ubuntu
+      versions: [jammy, noble]
+dependencies: []

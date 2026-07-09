@@ -1,0 +1,6 @@
+---
+postgres_version: 15
+postgres_db_name: appdb
+postgres_db_user: appuser
+postgres_data_dir: /var/lib/postgresql/{{ postgres_version }}/main
+backup_dir: /var/backups/postgres
